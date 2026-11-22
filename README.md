@@ -1,44 +1,29 @@
-# HARIN STUDIOS V8 - sua loi Excel Shopee
+# Harin Studios V9 — Nhập nhiều màu sắc
 
-- Chi Thoi Trang Nu, mau nang cao Shopee 100017, No Brand.
-- Khac phuc loi Shopee `channelToggleStr[Mở]`: tat ca cot AD:AJ chi xuat `Bật` / `Tắt`.
-- Tu chuyen cai dat cu `Mở` duoc luu trong trinh duyet thanh `Bật`.
-- Canh bao Hang Cong Kenh AF (500g / 15x20x5) va ten san pham co ve khong khop nganh hang.
-- Hien canh bao tai muc 05, hoi xac nhan truoc khi xuat. Khong tu y thay doi danh muc hay tat kenh van chuyen cua shop.
-- Giu nguyen tu dong upload nhieu anh Cloudinary, bang size, ton kho.
-- Chi thu tren file tuong duong; chua the xac minh Shopee chap nhan den khi upload thu.
+- Ngay dưới mục chọn Size S/M/L có ô **Màu sắc**. Nhập tên màu + Enter hoặc bấm **Thêm màu**. Có thể dán `Đen, Trắng, Xanh pastel` để thêm cùng lúc; nhấn × để xóa màu.
+- Nếu chọn S/M/L và Đen/Trắng, file Excel nâng cao Thời Trang Nữ `100017` sẽ xuất **6 dòng SKU** — 1 dòng cho mỗi tổ hợp size và màu. Cột F/G: Kích cỡ; cột I/J: Màu sắc.
+- Nếu tắt phân loại size nhưng có màu, web dùng **Màu sắc ở nhóm phân loại 1 (F/G)**. Nếu không nhập màu, vẫn đăng size-only như bản V8.
+- Tồn kho 50 là **cho mỗi tổ hợp phân loại**, không phải 50 cho cả sản phẩm.
+- Ảnh Q-Y dùng chung cho sản phẩm. Ảnh theo từng màu ở cột H chưa có tính năng riêng, nên để trống.
+- Giữ nguyên: Cloudinary tự tải nhiều ảnh, chỉ Thời Trang Nữ nâng cao, No Brand, bảng size cố định, vận chuyển Bật/Tắt.
+- Giới hạn tên màu 20 ký tự nhằm tương thích với quy tắc trong hướng dẫn mẫu tải hàng loạt của Shopee; hãy kiểm tra giới hạn thực tế trong Seller Centre.
+- Dữ liệu màu được tự lưu trong localStorage của từng trình duyệt.
 
-# Harin Studios V6 — Thời Trang Nữ, chỉ mẫu nâng cao 100017
+## Nâng cấp Render
 
-Phiên bản này **chỉ cho đăng các danh mục con của Thời Trang Nữ** và **chỉ xuất mẫu Excel nâng cao 100017** do người dùng tải từ Shopee. Đã loại bỏ bản cơ bản và các danh mục không thuộc phạm vi mẫu.
-
-- 76 mã danh mục lá Thời Trang Nữ trích từ mẫu Shopee nâng cao 100017 đã gửi. Gõ không dấu / có dấu đều tìm được, dropdown hiển thị kết quả ngay.
-- Không còn lựa chọn Basic hoặc Advanced. Sản phẩm cũ có mã ngoài Thời Trang Nữ được giữ nguyên tên/giá/ảnh nhưng **xóa lựa chọn ngành** và bắt buộc chọn lại; không bao giờ xuất sang ngành khác.
-- No Brand cố định, cột AL ghi `0` theo cấu hình trong mẫu hiện có. Cần thử nhập Shopee để xác nhận mã No Brand được chấp nhận.
-- Giữ nguyên Cloudinary tự tải ảnh khi chọn ở mục 02, URL bảng size mặc định, S/M/L đa chọn, tồn kho mặc định 50 có thể chỉnh, vận chuyển bật/tắt và mô tả cố định.
-- Chỉ sản phẩm có đủ tên, giá, danh mục thuộc Thời Trang Nữ và URL ảnh hợp lệ mới xuất được XLSX. XLSX được tạo bằng cách giữ nguyên các sheet tham khảo của Shopee.
-
-## Cập nhật Render
-
-Giải nén, chép **nội dung bên trong** thư mục `harin_render_docker_v6` đè vào `D:\Code\harin_render_docker` (giữ nguyên `.git`).
+Giải nén ZIP, chép nội dung của thư mục `harin_render_docker_v9` đè lên repository hiện tại `D:\Code\harin_render_docker`, nhưng **giữ nguyên `.git`**. Sau đó:
 
 ```powershell
 cd "D:\Code\harin_render_docker"
 git add .
-git commit -m "Harin V6 women fashion advanced only"
+git commit -m "Harin V9 add multi-color variations"
 git push origin main
 ```
 
-Render Auto Deploy sẽ triển khai lại. Bấm `Ctrl + Shift + R` để bỏ cache giao diện.
+Nếu bật Auto-Deploy trong Render, bản mới sẽ được triển khai sau lần push. Dùng Ctrl+Shift+R để tải lại web.
 
-**Lưu ý:** Trước khi đăng nhiều sản phẩm, hãy nhập thử 1 file lên Shopee. Phần thuộc tính bắt buộc tùy ngành và mã No Brand cần Shopee xác nhận thực tế; bài kiểm tra Excel cục bộ không thay thế được.
+## Kỹ thuật
 
+V9 phát triển từ V8. Cấu hình Cloudinary mặc định trong app là `p8nrkuot` / `harin_unsigned`; Render có thể cấp cấu hình qua `/api/public-config`. Không đưa API Secret vào frontend. Các biến truy cập Render xem trong `.env.example`.
 
-## V7 — Chọn một lần nhiều ảnh cho cùng một sản phẩm
-
-- Mục 02 có nút **Chọn nhiều ảnh từ máy**. Trong cửa sổ chọn file, giữ Ctrl/Shift hoặc Ctrl+A để chọn hàng loạt; cũng có thể kéo nhiều ảnh từ Explorer vào.
-- Hỗ trợ tối đa 9 ảnh cho mỗi sản phẩm: ảnh số 1 là ảnh bìa (cột Q), ảnh số 2–9 là ảnh phụ (cột R–Y).
-- Hiện đủ các ảnh thu nhỏ, số lượng đã chọn, URL thành công/lỗi, và nút đổi ảnh bất kỳ thành ảnh bìa.
-- Tải tối đa ba ảnh lên Cloudinary đồng thời, tự giữ nguyên thứ tự ảnh để ghi chính xác vào Excel.
-- Nếu chọn quá số chỗ còn trống, web chỉ thêm đủ số chỗ và cảnh báo.
-- Tự dừng xuất XLSX hoàn chỉnh nếu có ảnh chưa có URL (trừ chức năng lưu nháp ZIP).
+**Chú ý:** Kết quả Excel được kiểm tra bằng cách đọc lại workbook. Chưa đảm bảo Shopee chấp nhận tất cả ảnh/thuộc tính nếu chưa nhập thử vào hệ thống người bán.

@@ -83,6 +83,17 @@
     .photo-toolbar div{display:grid;gap:4px}.photo-toolbar strong{font-size:13px}.photo-toolbar span{font-size:11px;color:var(--muted)}
     .image-card{position:relative}.image-actions{gap:6px}.image-cover-btn{flex:0 0 100%;padding:6px!important;background:#fff0e8!important;color:#8f4435;font-weight:750;font-size:11px!important}
     @media(max-width:540px){.photo-toolbar{flex-wrap:wrap}.photo-toolbar .btn{width:100%}}
+
+    /* V9: seller-defined colors, displayed right beneath Size */
+    .color-section{margin-top:17px;padding:16px;background:#fcfaf8;border:1px solid #eee3dc;border-radius:13px}
+    .color-entry{display:flex;align-items:stretch;gap:9px}
+    .color-entry input{flex:1;min-width:0;height:44px;border:1px solid #e7dfd8;border-radius:11px;padding:0 13px;background:#fff}
+    .color-entry .btn{flex:none}
+    .color-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .color-tag{display:inline-flex;align-items:center;gap:9px;padding:7px 9px 7px 12px;background:#fbeae6;border:1px solid #edcfc6;color:#8e4238;border-radius:9px;font-size:12px;font-weight:750}
+    .color-tag button{border:0;background:#f2d2ca;border-radius:6px;width:23px;height:23px;color:#83372f;font-size:17px;line-height:1;display:grid;place-items:center}
+    .color-combinations{font-size:11px;color:#6f665e;margin-top:9px}
+    @media(max-width:540px){.color-entry{flex-direction:column}.color-entry .btn{width:100%}}
 </style>
 </head>
 <body>
@@ -118,7 +129,7 @@
           <div class="field"><label for="itemOrigin">Xuất xứ</label><select id="itemOrigin"><option value="">Chưa điền</option><option>Việt Nam</option><option>Trung Quốc</option><option>Hàn Quốc</option><option>Thái Lan</option><option>Nhật Bản</option><option>Khác</option></select></div>
         </div>
       </details>
-      <div class="divider"></div><div class="row" style="justify-content:space-between;flex-wrap:wrap"><label class="toggle"><input id="hasSizes" type="checkbox" checked> Có phân loại kích cỡ</label><span class="inline-status">Kho mặc định 50/size · chỉnh ở mục 03</span></div>
+      <div class="divider"></div><div class="row" style="justify-content:space-between;flex-wrap:wrap"><label class="toggle"><input id="hasSizes" type="checkbox" checked> Có phân loại kích cỡ</label><span class="inline-status">Kho mặc định 50 / mỗi tổ hợp size–màu · chỉnh ở mục 03</span></div>
       <div class="field" id="sizeInputWrap" style="margin-top:12px"><label for="sizeTrigger">Ch&#7885;n size S / M / L (c&#243; th&#7875; ch&#7885;n nhi&#7873;u)</label>
         <div class="size-multi" id="sizeDropdown"><button type="button" class="size-trigger" id="sizeTrigger" aria-haspopup="true" aria-expanded="false" aria-controls="sizeMenu"><span class="size-tags" id="sizeSelected"></span><span class="size-arrow" aria-hidden="true">&#9662;</span></button>
           <div class="size-menu hidden" id="sizeMenu" role="group" aria-label="Chon kich co">
@@ -127,6 +138,14 @@
             <label class="size-choice" data-size="L"><span>Size L</span><input type="checkbox" value="L" class="size-check"></label>
             <div class="size-menu-foot"><span>Ch&#7885;n &#237;t nh&#7845;t m&#7897;t size</span><button type="button" id="sizeAll" class="size-all">Ch&#7885;n c&#7843; 3</button></div>
           </div></div><div class="hint">Size &#273;&#432;&#7907;c ch&#7885;n s&#7869; c&#243; d&#7845;u t&#237;ch v&#224; n&#7873;n n&#7893;i b&#7853;t.</div></div>
+      <div class="color-section" id="colorSection">
+        <div class="field"><label for="colorInput">Màu sắc (có thể thêm nhiều màu)</label>
+          <div class="color-entry"><input type="text" id="colorInput" maxlength="240" autocomplete="off" placeholder="Ví dụ: Đen, Trắng, Xanh pastel" aria-describedby="colorHelp"><button type="button" class="btn soft" id="addColor">＋ Thêm màu</button></div>
+          <div class="hint" id="colorHelp">Nhập tên màu rồi nhấn Enter hoặc “Thêm màu”. Có thể dán nhiều màu, ngăn cách bằng dấu phẩy. Để trống nếu sản phẩm không phân màu.</div>
+          <div class="color-tags" id="colorTags" aria-live="polite"></div>
+          <div class="color-combinations" id="colorCombinations">Chưa thêm màu · chỉ tạo theo size.</div>
+        </div>
+      </div>
       <div class="row" style="margin-top:19px;justify-content:flex-end;flex-wrap:wrap"><button class="btn small" id="cloneProduct">⧉ Nhân bản sản phẩm</button><button class="btn small ghost" id="deleteProduct">Xóa sản phẩm này</button></div>
     </div></section>
     <section class="panel section"><div class="section-head"><h2>02 · Ảnh sản phẩm từ máy</h2><span id="imageCountHeader">0/9 ảnh / sản phẩm</span></div><div class="section-body">
@@ -139,7 +158,7 @@
       </div>
     </div></section>
     <section class="panel section"><div class="section-head"><h2>03 · Thiết lập shop</h2><span>Giá trị mặc định · có thể chỉnh sửa</span></div><div class="section-body">
-      <div class="constant-grid"><div class="constant"><div class="label">Thương hiệu</div><div class="value" style="font-size:17px">No Brand</div></div><div class="constant"><label class="label" for="stockInput">T&#7891;n kho / size</label><input id="stockInput" class="editable-stock" type="number" inputmode="numeric" step="1" min="0" max="999999" value="50"><div class="stock-note">M&#7863;c &#273;&#7883;nh 50, ch&#7881;nh cho s&#7843;n ph&#7849;m &#273;ang ch&#7885;n</div></div><div class="constant"><div class="label">Cân nặng</div><div class="value">500 g</div></div><div class="constant"><div class="label">Dài × Rộng × Cao</div><div class="value" style="font-size:18px">15 × 20 × 5</div><div class="label">cm</div></div></div>
+      <div class="constant-grid"><div class="constant"><div class="label">Thương hiệu</div><div class="value" style="font-size:17px">No Brand</div></div><div class="constant"><label class="label" for="stockInput">T&#7891;n kho / ph&#226;n lo&#7841;i</label><input id="stockInput" class="editable-stock" type="number" inputmode="numeric" step="1" min="0" max="999999" value="50"><div class="stock-note">M&#7863;c &#273;&#7883;nh 50 / m&#7895;i t&#7893; h&#7907;p size-m&#224;u</div></div><div class="constant"><div class="label">Cân nặng</div><div class="value">500 g</div></div><div class="constant"><div class="label">Dài × Rộng × Cao</div><div class="value" style="font-size:18px">15 × 20 × 5</div><div class="label">cm</div></div></div>
       <div class="section-caption">&#272;&#417;n v&#7883; v&#7853;n chuy&#7875;n <span class="muted" style="font-size:11px;font-weight:500">&middot; B&#7853;t/t&#7855;t &#225;p d&#7909;ng cho m&#7885;i s&#7843;n ph&#7849;m khi xu&#7845;t Excel</span></div><div class="shipping-grid" id="shippingSettings">
         <label class="ship-control"><span>Nhanh</span><input type="checkbox" data-ship="AE" checked><span class="ship-state">B&#7852;T</span><span class="ship-toggle" aria-hidden="true"></span></label>
         <label class="ship-control"><span>&#272;i&#7875;m nh&#7853;n h&#224;ng</span><input type="checkbox" data-ship="AJ" checked><span class="ship-state">B&#7852;T</span><span class="ship-toggle" aria-hidden="true"></span></label>
@@ -161,7 +180,7 @@
     <div class="footer-note">Made for harin.studios · Docker / Render · Excel dựa trên biểu mẫu Shopee người dùng cung cấp</div>
   </main>
   <aside class="right">
-    <section class="panel"><div class="panel-pad"><div class="kicker">LIVE PREVIEW</div><h3>Xem trước bài đăng</h3><div class="summary-label">Tên hiển thị trên Shopee</div><div id="previewTitle" class="preview-title"></div><div class="divider"></div><div class="metric-list"><div class="metric"><span class="muted">Giá bán</span><strong id="previewPrice">Chưa nhập</strong></div><div class="metric"><span class="muted">Số phân loại</span><strong id="previewVariants">3 size</strong></div><div class="metric"><span class="muted">Tồn kho</span><strong id="previewStock">150</strong></div><div class="metric"><span class="muted">Ảnh có URL</span><strong id="previewImages">0 / 0</strong></div><div class="metric"><span class="muted">Thương hiệu</span><strong id="previewBrand">No Brand</strong></div></div></div></section>
+    <section class="panel"><div class="panel-pad"><div class="kicker">LIVE PREVIEW</div><h3>Xem trước bài đăng</h3><div class="summary-label">Tên hiển thị trên Shopee</div><div id="previewTitle" class="preview-title"></div><div class="divider"></div><div class="metric-list"><div class="metric"><span class="muted">Giá bán</span><strong id="previewPrice">Chưa nhập</strong></div><div class="metric"><span class="muted">Số phân loại</span><strong id="previewVariants">3 phân loại</strong></div><div class="metric"><span class="muted">Tồn kho</span><strong id="previewStock">150</strong></div><div class="metric"><span class="muted">Ảnh có URL</span><strong id="previewImages">0 / 0</strong></div><div class="metric"><span class="muted">Thương hiệu</span><strong id="previewBrand">No Brand</strong></div></div></div></section>
     <section class="panel"><div class="panel-pad"><div class="kicker">MÔ TẢ MẶC ĐỊNH</div><h3>Đã viết sẵn cho shop</h3><div id="descriptionPreview" class="preview-desc"></div><div class="fine" style="margin-top:12px">Mọi sản phẩm đều dùng nguyên văn nội dung này.</div></div></section>
     <section class="panel"><div class="panel-pad"><div class="kicker">CHECKLIST</div><h3>Trước khi xuất file</h3><div id="checklist"></div></div></section>
   </aside>

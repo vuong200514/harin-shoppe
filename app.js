@@ -7,7 +7,7 @@ const CATEGORY_BY_ID=new Map((window.SHOPEE_CATEGORIES||[]).map(c=>[String(c.id)
 const DEFAULT_CHART_URL='https://res.cloudinary.com/p8nrkuot/image/upload/v1794772267/bang_quy_doi_kich_co_harin_studios.png';
 const DEFAULT_CLOUD_NAME='p8nrkuot';
 const DEFAULT_CLOUD_PRESET='harin_unsigned';
-const defaultProduct=()=>({name:'',category:'',price:'',sku:'',material:'',origin:'',stock:50,hasSizes:true,sizes:'S, M, L',chartMode:'image',chartGroup:'top',chartUrl:DEFAULT_CHART_URL,images:[]});
+const defaultProduct=()=>({name:'',category:'',price:'',sku:'',material:'',origin:'',stock:50,hasSizes:true,sizes:'S, M, L',colors:[],chartMode:'image',chartGroup:'top',chartUrl:DEFAULT_CHART_URL,images:[]});
 const state={products:[defaultProduct()],selected:0,format:'advanced',shipping:{...E.SHIPPING},cloudName:DEFAULT_CLOUD_NAME,cloudPreset:DEFAULT_CLOUD_PRESET,autoUpload:true,uploading:false};
 function esc(s){return String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function cur(){return state.products[state.selected];}
@@ -23,7 +23,7 @@ function load(){try{let s=JSON.parse(localStorage.getItem('harin_product_studio_
   state.products=s.products.map(p=>({...defaultProduct(),...p,
     // Preserve other product edits, but clear out-of-scope saved category IDs from V5.
     category:CATEGORY_BY_ID.has(String(p.category||''))?String(p.category):'',
-    stock:p.stock===undefined?50:p.stock,chartMode:previous?'image':(p.chartMode||'image'),
+    stock:p.stock===undefined?50:p.stock,colors:E.normalizeColors(p.colors),chartMode:previous?'image':(p.chartMode||'image'),
     chartUrl:String(p.chartUrl||DEFAULT_CHART_URL).trim().replace(/,+$/,'').trim(),
     images:(p.images||[]).filter(i=>i.url).slice(0,9)}));
   state.selected=Math.min(Math.max(s.selected||0,0),state.products.length-1);
@@ -34,11 +34,11 @@ function load(){try{let s=JSON.parse(localStorage.getItem('harin_product_studio_
 let toastTimer;
 function toast(text,error=false){const el=$('toast');el.textContent=text;el.style.background=error?'#a93d31':'#292825';el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),4500);}
 function renderList(){const cont=$('productList');cont.textContent='';$('productCounter').textContent=state.products.length+' sản phẩm';state.products.forEach((p,i)=>{const btn=document.createElement('button');btn.type='button';btn.className='product-tab'+(state.selected===i?' active':'');const child=document.createElement('span');child.className='tab-main';const ttl=document.createElement('span');ttl.className='tab-title';ttl.textContent=p.name||'Chưa đặt tên';const sub=document.createElement('span');sub.className='tab-sub';sub.textContent=(p.price?Number(p.price).toLocaleString('vi-VN')+'đ':'Chưa có giá')+' · '+(p.images||[]).length+' ảnh';const num=document.createElement('span');num.className='tab-number';num.textContent=String(i+1).padStart(2,'0');child.append(ttl,sub);btn.append(num,child);btn.onclick=()=>{state.selected=i;render();};cont.appendChild(btn);});}
-function countVariants(p){const sizes=p.hasSizes?E.buildRows([p],{format:'advanced'}).rowCount:1;return sizes;}
-function setInputs(){const p=cur();$('productIndex').textContent='Sản phẩm '+String(state.selected+1).padStart(2,'0');const fields={itemName:'name',itemPrice:'price',itemSku:'sku',itemMaterial:'material',itemOrigin:'origin',chartGroup:'chartGroup',chartUrl:'chartUrl'};
+function countVariants(p){return E.variationsFor(p).length;}
+function setInputs(){const p=cur();$('colorInput').value='';$('productIndex').textContent='Sản phẩm '+String(state.selected+1).padStart(2,'0');const fields={itemName:'name',itemPrice:'price',itemSku:'sku',itemMaterial:'material',itemOrigin:'origin',chartGroup:'chartGroup',chartUrl:'chartUrl'};
   for(const [id,key] of Object.entries(fields))$(id).value=p[key]??'';
   const matched=CATEGORY_BY_ID.get(String(p.category||''));$('itemCategory').value=matched?matched.name:'';setCategoryChosen();
-  $('hasSizes').checked=!!p.hasSizes;$('sizeInputWrap').classList.toggle('hidden',!p.hasSizes);renderSizeChoices();$('stockInput').value=p.stock??50;
+  $('hasSizes').checked=!!p.hasSizes;$('sizeInputWrap').classList.toggle('hidden',!p.hasSizes);renderSizeChoices();renderColors();$('stockInput').value=p.stock??50;
   document.querySelectorAll('[data-ship]').forEach(input=>{input.checked=state.shipping[input.dataset.ship]==='B\u1eadt';syncShipLabel(input);});
   $('chartSaved').checked=p.chartMode!=='image';$('chartImage').checked=p.chartMode==='image';
   $('chartGroupBox').style.display=p.chartMode==='image'?'none':'';$('chartUrlBox').style.display=p.chartMode==='image'?'':'none';
@@ -46,7 +46,7 @@ function setInputs(){const p=cur();$('productIndex').textContent='Sản phẩm '
   $('itemCategory').setAttribute('aria-expanded','false');closeCategoryMenu();
   updateCloudStatus();
 }
-function renderPreview(){syncAutoFormat();updateTemplateSummary();const p=cur();$('previewTitle').textContent=E.fullTitle(p.name||'Tên sản phẩm của bạn');$('previewPrice').textContent=p.price?Number(p.price).toLocaleString('vi-VN')+' ₫':'Chưa nhập';const n=countVariants(p);$('previewVariants').textContent=p.hasSizes?n+' size':'Không phân loại';$('previewStock').textContent=(n*Number(p.stock||0)).toLocaleString('vi-VN');$('previewImages').textContent=(p.images||[]).filter(x=>x.url).length+' / '+(p.images||[]).length;$('previewBrand').textContent='No Brand · ghi trong Excel';
+function renderPreview(){syncAutoFormat();updateTemplateSummary();const p=cur();$('previewTitle').textContent=E.fullTitle(p.name||'Tên sản phẩm của bạn');$('previewPrice').textContent=p.price?Number(p.price).toLocaleString('vi-VN')+' ₫':'Chưa nhập';const n=countVariants(p);$('previewVariants').textContent=n+' phân loại'+(E.normalizeColors(p.colors).length?' (size × màu)':'');$('previewStock').textContent=(n*Number(p.stock||0)).toLocaleString('vi-VN');$('previewImages').textContent=(p.images||[]).filter(x=>x.url).length+' / '+(p.images||[]).length;$('previewBrand').textContent='No Brand · ghi trong Excel';
   const valid=E.validate(state.products,state.format,{shipping:state.shipping});const checkpoints=[
     [state.products.every(p=>p.name&&p.name.trim()),'Tên sản phẩm đã có tiền tố'],
     [state.products.every(p=>p.price&&Number(p.price)>=1000),'Đã nhập giá hợp lệ'],
@@ -94,6 +94,31 @@ function renderSizeChoices(){const selected=sizesSelected(cur());
   document.querySelectorAll('.size-check').forEach(input=>{input.checked=selected.includes(input.value);input.closest('.size-choice').classList.toggle('selected',input.checked);});
   const tags=$('sizeSelected');tags.textContent='';if(!selected.length){tags.textContent='Chon size...';return;}
   for(const size of selected){const chip=document.createElement('span');chip.className='size-tag';chip.textContent=size;tags.appendChild(chip);}
+}
+function renderColors(){
+  const p=cur(),colors=E.normalizeColors(p.colors);
+  const area=$('colorTags');area.replaceChildren();
+  for(const color of colors){
+    const chip=document.createElement('span');chip.className='color-tag';
+    const name=document.createElement('span');name.textContent=color;
+    const remove=document.createElement('button');remove.type='button';remove.textContent='×';
+    remove.setAttribute('aria-label','Xóa màu '+color);
+    remove.onclick=()=>{p.colors=E.normalizeColors(p.colors).filter(v=>v!==color);renderColors();renderPreview();safeSave();};
+    chip.append(name,remove);area.appendChild(chip);
+  }
+  const sizeCount=p.hasSizes?E.normalizeSizes(p.sizes).length:1;
+  $('colorCombinations').textContent=colors.length
+    ? `${sizeCount} lựa chọn size × ${colors.length} màu = ${sizeCount*colors.length} phân loại. Tồn kho ${p.stock??50} cho mỗi phân loại.`
+    : p.hasSizes?`Chưa thêm màu · ${sizeCount} phân loại theo size.`:'Chưa thêm màu · sản phẩm không có phân loại.';
+}
+function addColorsFromInput(){
+  const field=$('colorInput');const parts=field.value.split(/[,;\n\r]+/).map(c=>c.replace(/\s+/g,' ').trim()).filter(Boolean);
+  if(!parts.length){field.focus();return;}
+  if(parts.some(c=>c.length>20)){toast('Mỗi tên màu tối đa 20 ký tự.',true);return;}
+  const product=cur();const before=E.normalizeColors(product.colors);
+  const merged=E.normalizeColors([...before,...parts]);
+  if(merged.length===before.length){toast('Màu này đã được thêm.',true);field.select();return;}
+  product.colors=merged;field.value='';renderColors();renderPreview();safeSave();field.focus();
 }
 function setDropdown(open){$('sizeMenu').classList.toggle('hidden',!open);$('sizeTrigger').setAttribute('aria-expanded',String(open));}
 function syncShipLabel(input){input.parentElement.querySelector('.ship-state').textContent=input.checked?'B\u1eacT':'T\u1eaeT';}
@@ -222,7 +247,7 @@ async function doExport(pack){syncAutoFormat();if(cloudReady()&&state.autoUpload
   const res=await E.exportWorkbook(template,state.products,{format:state.format,shipping:state.shipping});
   if(!pack){download(res.blob,filename('harin_thoi_trang_nu_nang_cao','xlsx'));$('exportStatus').textContent=`Đã tạo file nâng cao Thời Trang Nữ với ${res.rows} dòng SKU / ${state.products.length} sản phẩm. No Brand được ghi vào cột AL; vẫn cần kiểm tra khi nhập trên Shopee.`;toast('Đã xuất Excel nâng cao '+res.rows+' dòng SKU.');}
   else{const zip=new JSZip();const name=filename('harin_thoi_trang_nu_nang_cao','xlsx');zip.file(name,res.blob);zip.file('bang_size/bang_quy_doi_size_harin.png',chartBlob());let photoCount=0;for(let i=0;i<state.products.length;i++){const p=state.products[i];for(let j=0;j<p.images.length;j++){const img=p.images[j];if(img.blob){const clean=(img.name||'photo.jpg').normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,90);zip.file(`anh_san_pham/sp_${i+1}_${j+1}_${clean}`,img.blob);photoCount++;}}}
-    const guide=`HARIN STUDIOS - GOI TAI SHOPEE\n\nSo san pham: ${state.products.length}\nSo dong SKU: ${res.rows}\nSo anh luu trong ZIP: ${photoCount}\n\nFile XLSX duoc giu nguyen dinh dang mau Shopee da tai len.\nShopee chi nhan URL hinh anh cong khai trong XLSX, khong nhan duong dan file anh trong ZIP.\nNeu chua co URL, hay tai anh len Cloudinary hoac kho anh web cong khai, sau do xuat lai XLSX.\nThuong hieu shop: No Brand. Mau nang cao 100017: AL = 0 (No Brand); kiem tra khi nhap Shopee.\nCan nang: 0.5 kg, Dai: 15 cm, Rong: 20 cm, Cao: 5 cm.\nKho: Tuy chinh theo tung san pham, mac dinh 50 / bien the.\nVan chuyen (AD-AJ): ${Object.entries(state.shipping).map(([col,on])=>col+': '+on).join('; ')}.\nSize: S 82/64/88; M 86/68/92; L 90/72/96.\n`;
+    const guide=`HARIN STUDIOS - GOI TAI SHOPEE\n\nSo san pham: ${state.products.length}\nSo dong SKU: ${res.rows}\nSo anh luu trong ZIP: ${photoCount}\n\nFile XLSX duoc giu nguyen dinh dang mau Shopee da tai len.\nShopee chi nhan URL hinh anh cong khai trong XLSX, khong nhan duong dan file anh trong ZIP.\nNeu chua co URL, hay tai anh len Cloudinary hoac kho anh web cong khai, sau do xuat lai XLSX.\nThuong hieu shop: No Brand. Mau nang cao 100017: AL = 0 (No Brand); kiem tra khi nhap Shopee.\nCan nang: 0.5 kg, Dai: 15 cm, Rong: 20 cm, Cao: 5 cm.\nKho: Tuy chinh theo tung san pham, mac dinh 50 / moi to hop size-mau.\nVan chuyen (AD-AJ): ${Object.entries(state.shipping).map(([col,on])=>col+': '+on).join('; ')}.\nSize: S 82/64/88; M 86/68/92; L 90/72/96.\nMau sac: tu nhap tu do, 1 dong SKU / 1 to hop size-mau.\n`;
     zip.file('HUONG_DAN.txt',guide);const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});download(blob,filename('harin_shopee_tron_goi','zip'));$('exportStatus').textContent=`Đã tạo ZIP: ${res.rows} dòng SKU, ${photoCount} ảnh gốc và bảng size.`;toast('Đã xuất gói ZIP thành công.');}
   }catch(e){console.error(e);toast('Lỗi tạo file: '+e.message,true);$('exportStatus').textContent='Không thể tạo file: '+e.message;}finally{buttons.forEach(b=>b.disabled=false);}}
 function addOne(){state.products.push(defaultProduct());state.selected=state.products.length-1;render();$('itemName').focus();}
@@ -331,15 +356,17 @@ function init(){load();$('descriptionPreview').textContent=E.DESCRIPTION;
   $('chartUrl').addEventListener('change',ev=>{cur().chartUrl=ev.target.value.trim().replace(/,+$/,'').trim();ev.target.value=cur().chartUrl;safeSave();renderPreview();});
   wireCategorySearch();
   $('hasSizes').onchange=ev=>{cur().hasSizes=ev.target.checked;$('sizeInputWrap').classList.toggle('hidden',!ev.target.checked);renderPreview();safeSave();};
-  $('stockInput').addEventListener('input',ev=>{cur().stock=ev.target.value;renderPreview();safeSave();});
+  $('stockInput').addEventListener('input',ev=>{cur().stock=ev.target.value;renderColors();renderPreview();safeSave();});
   document.querySelectorAll('[data-ship]').forEach(input=>input.addEventListener('change',()=>{state.shipping[input.dataset.ship]=input.checked?'B\u1eadt':'T\u1eaft';syncShipLabel(input);renderPreview();safeSave();}));
   $('sizeTrigger').onclick=()=>setDropdown($('sizeMenu').classList.contains('hidden'));
   document.querySelectorAll('.size-check').forEach(input=>input.addEventListener('change',()=>{
     const chosen=Array.from(document.querySelectorAll('.size-check:checked')).map(x=>x.value);
     if(!chosen.length){input.checked=true;toast('Chon it nhat mot size.',true);return;}
-    cur().sizes=chosen.join(', ');renderSizeChoices();renderPreview();safeSave();
+    cur().sizes=chosen.join(', ');renderSizeChoices();renderColors();renderPreview();safeSave();
   }));
-  $('sizeAll').onclick=()=>{cur().sizes='S, M, L';renderSizeChoices();renderPreview();safeSave();};
+  $('sizeAll').onclick=()=>{cur().sizes='S, M, L';renderSizeChoices();renderColors();renderPreview();safeSave();};
+  $('addColor').onclick=addColorsFromInput;
+  $('colorInput').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();addColorsFromInput();}});
   document.addEventListener('click',ev=>{if(!$('sizeDropdown').contains(ev.target))setDropdown(false);});
   document.addEventListener('keydown',ev=>{if(ev.key==='Escape')setDropdown(false);});
 

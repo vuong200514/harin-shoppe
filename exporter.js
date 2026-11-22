@@ -88,6 +88,28 @@ Cảm ơn bạn đã lựa chọn 𝒉𝒂𝒓𝒊𝒏.𝒔𝒕𝒖𝒅𝒊𝒐�
     const arr = String(sizes||'').split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
     return [...new Set(arr)].slice(0,30);
   }
+  // A comma/semicolon/newline separates multiple seller-defined colors. Preserve spelling and accents.
+  function normalizeColors(input) {
+    const parts=(Array.isArray(input)?input:String(input||'').split(/[,;\n\r]+/));
+    const output=[],keys=new Set();
+    for(const raw of parts){
+      const color=String(raw||'').replace(/\s+/g,' ').trim();
+      const key=stripAccents(color);
+      if(color&&!keys.has(key)){output.push(color);keys.add(key);}
+    }
+    return output;
+  }
+  function variationsFor(p){
+    const sizes=p.hasSizes?normalizeSizes(p.sizes):[''];
+    const colors=normalizeColors(p.colors);
+    const variants=[];
+    for(const size of sizes){
+      for(const color of (colors.length?colors:[''])){
+        variants.push({size,color});
+      }
+    }
+    return variants;
+  }
   function getImageUrls(p) {
     return (p.images||[]).map(img=>typeof img==='string'?img:img.url).filter(url=>/^https:\/\//i.test(String(url||'').trim())).slice(0,9);
   }
@@ -96,21 +118,27 @@ Cảm ơn bạn đã lựa chọn 𝒉𝒂𝒓𝒊𝒏.𝒔𝒕𝒖𝒅𝒊𝒐�
     let rowNo=7; const out=[];
     for (let index=0;index<products.length;index++) {
       const p=products[index];
-      const sizes=p.hasSizes ? normalizeSizes(p.sizes||'S, M, L') : [''];
-      const names=sizes.length?sizes:[''];
+      const variants=variationsFor(p);
       const urls=getImageUrls(p);
       const baseSku = (p.sku||`HARIN-${String(index+1).padStart(4,'0')}`).trim().replace(/\s/g,'-');
-      const groupId = baseSku;
-      const groupName = p.hasSizes ? 'Kích cỡ' : '';
-      for (let v=0;v<names.length;v++) {
-        const size=names[v];
-        const sku = p.hasSizes ? `${baseSku}-${size.replace(/\s/g,'-')}` : baseSku;
+      const groupId=baseSku;
+      const colors=normalizeColors(p.colors);
+      const withColors=colors.length>0;
+      for(let v=0;v<variants.length;v++) {
+        const {size,color}=variants[v];
+        const colorIdx=withColors?colors.indexOf(color)+1:0;
+        const sku=p.hasSizes && withColors ? `${baseSku}-${size.replace(/\s/g,'-')}-C${colorIdx}`
+          : p.hasSizes ? `${baseSku}-${size.replace(/\s/g,'-')}`
+          : withColors ? `${baseSku}-C${colorIdx}` : baseSku;
         const chartId=p.chartId || (p.chartGroup==='bottom' ? SIZE_IDS.bottom : SIZE_IDS.top);
         const chartMode = p.chartMode || 'saved';
         const data={
           A: numeric(p.category), B: fullTitle(p.name), C: DESCRIPTION,
-          D: baseSku, E: p.hasSizes ? groupId : undefined,
-          F: groupName, G: size,
+          D: baseSku, E: (p.hasSizes||withColors) ? groupId : undefined,
+          F: p.hasSizes ? 'Kích cỡ' : withColors ? 'Màu sắc' : undefined,
+          G: p.hasSizes ? size : withColors ? color : undefined,
+          I: (p.hasSizes&&withColors) ? 'Màu sắc' : undefined,
+          J: (p.hasSizes&&withColors) ? color : undefined,
           K: numeric(p.price), L: numeric(p.stock??50), M: sku,
           N: chartMode==='saved' ? numeric(chartId) : undefined,
           O: chartMode==='image' ? (p.chartUrl||options.chartUrl||'') : undefined,
@@ -178,6 +206,9 @@ Cảm ơn bạn đã lựa chọn 𝒉𝒂𝒓𝒊𝒏.𝒔𝒕𝒖𝒅𝒊𝒐�
       if (!Number.isFinite(Number(p.price))||Number(p.price)<1000||Number(p.price)>120000000)errors.push(`${tag}: giá phải trong khoảng 1.000 – 120.000.000đ.`);
       if (fullTitle(p.name).length>120)errors.push(`${tag}: tên đầy đủ vượt 120 ký tự.`);
       if (p.hasSizes && !normalizeSizes(p.sizes).length)errors.push(`${tag}: thiếu danh sách kích cỡ.`);
+      const colors=normalizeColors(p.colors);
+      if(colors.some(c=>c.length>20)) errors.push(`${tag}: mỗi tên màu tối đa 20 ký tự theo hướng dẫn phân loại Shopee.`);
+      if (variationsFor(p).length>100) warnings.push(`${tag}: có ${variationsFor(p).length} tổ hợp size-màu; hãy kiểm tra giới hạn phân loại của Shopee cho ngành này.`);
       if (!Number.isInteger(Number(p.stock))||Number(p.stock)<0||Number(p.stock)>999999||p.stock==='')errors.push(`${tag}: tồn kho phải là số nguyên từ 0 đến 999.999.`);
       if (p.chartMode==='image' && !/^https:\/\//i.test(p.chartUrl||''))errors.push(`${tag}: chế độ ảnh bảng size cần URL công khai.`);
       const images=p.images||[];
@@ -188,5 +219,5 @@ Cảm ơn bạn đã lựa chọn 𝒉𝒂𝒓𝒊𝒏.𝒔𝒕𝒖𝒅𝒊𝒐�
     }
     return {errors,warnings,missingUrls,localImages};
   }
-  root.HarinExport={DESCRIPTION,PREFIX,SIZE_IDS,SHIPPING,normalizeShipping,categoryWarning,normalizeSizes,fullTitle,buildRows,exportWorkbook,validate};
+  root.HarinExport={DESCRIPTION,PREFIX,SIZE_IDS,SHIPPING,normalizeShipping,categoryWarning,normalizeSizes,normalizeColors,variationsFor,fullTitle,buildRows,exportWorkbook,validate};
 })(typeof window!=='undefined'?window:globalThis);
