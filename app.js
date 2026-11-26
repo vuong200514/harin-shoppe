@@ -7,7 +7,7 @@ const CATEGORY_BY_ID=new Map((window.SHOPEE_CATEGORIES||[]).map(c=>[String(c.id)
 const DEFAULT_CHART_URL='https://res.cloudinary.com/p8nrkuot/image/upload/v1794772267/bang_quy_doi_kich_co_harin_studios.png';
 const DEFAULT_CLOUD_NAME='p8nrkuot';
 const DEFAULT_CLOUD_PRESET='harin_unsigned';
-const defaultProduct=()=>({name:'',category:'',price:'',sku:'',material:'',origin:'',stock:50,hasSizes:true,sizes:'S, M, L',colors:[],chartMode:'image',chartGroup:'top',chartUrl:DEFAULT_CHART_URL,images:[]});
+const defaultProduct=()=>({name:'',category:'',price:'',sku:'',material:'',origin:'',stock:50,hasSizes:true,sizes:'S, M, L',colors:[],chartMode:'saved',chartGroup:'top',chartUrl:DEFAULT_CHART_URL,images:[]});
 const state={products:[defaultProduct()],selected:0,format:'advanced',shipping:{...E.SHIPPING},cloudName:DEFAULT_CLOUD_NAME,cloudPreset:DEFAULT_CLOUD_PRESET,autoUpload:true,uploading:false};
 function esc(s){return String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function cur(){return state.products[state.selected];}
@@ -35,24 +35,25 @@ let toastTimer;
 function toast(text,error=false){const el=$('toast');el.textContent=text;el.style.background=error?'#a93d31':'#292825';el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),4500);}
 function renderList(){const cont=$('productList');cont.textContent='';$('productCounter').textContent=state.products.length+' sản phẩm';state.products.forEach((p,i)=>{const btn=document.createElement('button');btn.type='button';btn.className='product-tab'+(state.selected===i?' active':'');const child=document.createElement('span');child.className='tab-main';const ttl=document.createElement('span');ttl.className='tab-title';ttl.textContent=p.name||'Chưa đặt tên';const sub=document.createElement('span');sub.className='tab-sub';sub.textContent=(p.price?Number(p.price).toLocaleString('vi-VN')+'đ':'Chưa có giá')+' · '+(p.images||[]).length+' ảnh';const num=document.createElement('span');num.className='tab-number';num.textContent=String(i+1).padStart(2,'0');child.append(ttl,sub);btn.append(num,child);btn.onclick=()=>{state.selected=i;render();};cont.appendChild(btn);});}
 function countVariants(p){return E.variationsFor(p).length;}
-function setInputs(){const p=cur();$('colorInput').value='';$('productIndex').textContent='Sản phẩm '+String(state.selected+1).padStart(2,'0');const fields={itemName:'name',itemPrice:'price',itemSku:'sku',itemMaterial:'material',itemOrigin:'origin',chartGroup:'chartGroup',chartUrl:'chartUrl'};
+function setInputs(){const p=cur();$('colorInput').value='';$('productIndex').textContent='Sản phẩm '+String(state.selected+1).padStart(2,'0');const fields={itemName:'name',itemPrice:'price',itemSku:'sku',itemMaterial:'material',itemOrigin:'origin',chartUrl:'chartUrl'};
   for(const [id,key] of Object.entries(fields))$(id).value=p[key]??'';
   const matched=CATEGORY_BY_ID.get(String(p.category||''));$('itemCategory').value=matched?matched.name:'';setCategoryChosen();
   $('hasSizes').checked=!!p.hasSizes;$('sizeInputWrap').classList.toggle('hidden',!p.hasSizes);renderSizeChoices();renderColors();$('stockInput').value=p.stock??50;
   document.querySelectorAll('[data-ship]').forEach(input=>{input.checked=state.shipping[input.dataset.ship]==='B\u1eadt';syncShipLabel(input);});
   $('chartSaved').checked=p.chartMode!=='image';$('chartImage').checked=p.chartMode==='image';
-  $('chartGroupBox').style.display=p.chartMode==='image'?'none':'';$('chartUrlBox').style.display=p.chartMode==='image'?'':'none';
+  $('chartGroupBox').style.display=p.chartMode==='image'?'none':'';$('chartUrlBox').style.display=p.chartMode==='image'?'':'none';updateChartAutoInfo();
   updateTemplateSummary();
   $('itemCategory').setAttribute('aria-expanded','false');closeCategoryMenu();
   updateCloudStatus();
 }
-function renderPreview(){syncAutoFormat();updateTemplateSummary();const p=cur();$('previewTitle').textContent=E.fullTitle(p.name||'Tên sản phẩm của bạn');$('previewPrice').textContent=p.price?Number(p.price).toLocaleString('vi-VN')+' ₫':'Chưa nhập';const n=countVariants(p);$('previewVariants').textContent=n+' phân loại'+(E.normalizeColors(p.colors).length?' (size × màu)':'');$('previewStock').textContent=(n*Number(p.stock||0)).toLocaleString('vi-VN');$('previewImages').textContent=(p.images||[]).filter(x=>x.url).length+' / '+(p.images||[]).length;$('previewBrand').textContent='No Brand · ghi trong Excel';
+function updateChartAutoInfo(){const el=$('chartAutoInfo');if(!el)return;const p=cur(),chart=E.sizeChartForCategory(p.category);el.textContent=chart?`${chart.label} · ID ${chart.id} (tự chọn theo ngành hàng; không dùng ID cũ)`:'Chưa có ID bảng size đã xác nhận cho ngành này. Chọn ngành hàng phù hợp hoặc chuyển sang dùng URL ảnh ở cột O.';}
+function renderPreview(){syncAutoFormat();updateTemplateSummary();updateChartAutoInfo();const p=cur();$('previewTitle').textContent=E.fullTitle(p.name||'Tên sản phẩm của bạn');$('previewPrice').textContent=p.price?Number(p.price).toLocaleString('vi-VN')+' ₫':'Chưa nhập';const n=countVariants(p);$('previewVariants').textContent=n+' phân loại'+(E.normalizeColors(p.colors).length?' (size × màu)':'');$('previewStock').textContent=(n*Number(p.stock||0)).toLocaleString('vi-VN');$('previewImages').textContent=(p.images||[]).filter(x=>x.url).length+' / '+(p.images||[]).length;$('previewBrand').textContent='No Brand · ghi trong Excel';
   const valid=E.validate(state.products,state.format,{shipping:state.shipping});const checkpoints=[
     [state.products.every(p=>p.name&&p.name.trim()),'Tên sản phẩm đã có tiền tố'],
     [state.products.every(p=>p.price&&Number(p.price)>=1000),'Đã nhập giá hợp lệ'],
     [state.products.every(p=>CATEGORY_BY_ID.has(String(p.category||''))),'Đã chọn ngành hàng Shopee hợp lệ'],
     [valid.missingUrls===0,'Ảnh chính đã có URL công khai'],
-    [state.products.every(p=>p.chartMode==='saved'||!!p.chartUrl),'Bảng size có ID hoặc URL'],
+    [state.products.every(p=>p.chartMode==='image'?/^https:\/\//i.test(p.chartUrl||''):!!E.sizeChartForCategory(p.category)),'Bảng size đúng với ngành hàng hoặc URL'],
     [Object.values(state.shipping).includes('B\u1eadt'),'Có ít nhất 1 kênh vận chuyển']
   ];
   const warningBox=$('exportWarnings');
@@ -241,14 +242,50 @@ function alertInvalid(pack=false){
   return true;
 }
 function filename(prefix,ext){return prefix+'_'+nowStamp()+'.'+ext;}
-function download(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
-async function doExport(pack){syncAutoFormat();if(cloudReady()&&state.autoUpload){$('exportStatus').textContent='Đang kiểm tra và tự tải ảnh chưa có URL lên Cloudinary…';await uploadAll({silent:true});}if(!alertInvalid(pack))return;const buttons=['excelBtn','exportBottom','zipBtn','zipBottom'].map($);buttons.forEach(b=>b.disabled=true);$('exportStatus').textContent='Đang tạo file...';try{
+let readyFile=null;
+function isMobileDevice(){return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
+function fileType(name){return name.toLowerCase().endsWith('.xlsx')?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':name.toLowerCase().endsWith('.zip')?'application/zip':'image/png';}
+function clearReadyFile(){if(readyFile?.url)URL.revokeObjectURL(readyFile.url);readyFile=null;const box=$('readyDownloadBox');if(box)box.classList.add('hidden');}
+function download(blob,name){
+  // Async XLSX/ZIP generation ends outside the original tap on mobile. A real visible
+  // link/share button preserves the user gesture required by Safari and embedded browsers.
+  const holder=$('readyDownloadBox');
+  if(!holder){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);return;}
+  clearReadyFile();
+  const url=URL.createObjectURL(blob);
+  let file=null,canShareFiles=false;
+  try {
+    if(navigator.share&&navigator.canShare){
+      file=new File([blob],name,{type:fileType(name)});
+      canShareFiles=!!navigator.canShare({files:[file]});
+    }
+  } catch(err) { console.warn('File share unsupported',err); }
+  readyFile={blob,name,url,file};
+  const link=$('readyDownloadLink');link.href=url;link.download=name;
+  link.textContent='↓ Tải '+name.split('_').slice(0,3).join('_')+'…'+name.slice(-5);
+  $('readyDownloadInfo').textContent=name+' · '+(blob.size/1024/1024).toFixed(2)+' MB';
+  holder.classList.remove('hidden');
+  const share=$('shareDownloadBtn');
+  share.classList.toggle('hidden',!canShareFiles);
+  if(!isMobileDevice())link.click();
+}
+async function shareReadyFile(){
+  if(!readyFile)return;
+  const {file}=readyFile;
+  if(file&&navigator.share&&navigator.canShare?.({files:[file]})){
+    try{await navigator.share({files:[file],title:file.name});return;}
+    catch(err){if(err?.name==='AbortError')return;console.warn('Share unavailable',err);}
+  }
+  toast('Hãy nhấn nút Tải file hoặc giữ liên kết để lưu file.',true);
+}
+
+async function doExport(pack){syncAutoFormat();if(cloudReady()&&state.autoUpload){$('exportStatus').textContent='Đang kiểm tra và tự tải ảnh chưa có URL lên Cloudinary…';await uploadAll({silent:true});}if(!alertInvalid(pack))return;const buttons=['excelBtn','exportBottom','zipBtn','zipBottom'].map($);buttons.forEach(b=>b.disabled=true);$('exportStatus').textContent='Đang tạo file...';clearReadyFile();try{
   const template=window.SHOPEE_TEMPLATES.advanced;
   const res=await E.exportWorkbook(template,state.products,{format:state.format,shipping:state.shipping});
-  if(!pack){download(res.blob,filename('harin_thoi_trang_nu_nang_cao','xlsx'));$('exportStatus').textContent=`Đã tạo file nâng cao Thời Trang Nữ với ${res.rows} dòng SKU / ${state.products.length} sản phẩm. No Brand được ghi vào cột AL; vẫn cần kiểm tra khi nhập trên Shopee.`;toast('Đã xuất Excel nâng cao '+res.rows+' dòng SKU.');}
+  if(!pack){download(res.blob,filename('harin_thoi_trang_nu_nang_cao','xlsx'));$('exportStatus').textContent=`Đã tạo file nâng cao Thời Trang Nữ với ${res.rows} dòng SKU / ${state.products.length} sản phẩm. No Brand được ghi vào cột AL; vẫn cần kiểm tra khi nhập trên Shopee.`;toast(isMobileDevice()?'File Excel đã tạo xong. Chạm nút tải bên dưới.':'Đã xuất Excel nâng cao '+res.rows+' dòng SKU.');}
   else{const zip=new JSZip();const name=filename('harin_thoi_trang_nu_nang_cao','xlsx');zip.file(name,res.blob);zip.file('bang_size/bang_quy_doi_size_harin.png',chartBlob());let photoCount=0;for(let i=0;i<state.products.length;i++){const p=state.products[i];for(let j=0;j<p.images.length;j++){const img=p.images[j];if(img.blob){const clean=(img.name||'photo.jpg').normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,90);zip.file(`anh_san_pham/sp_${i+1}_${j+1}_${clean}`,img.blob);photoCount++;}}}
     const guide=`HARIN STUDIOS - GOI TAI SHOPEE\n\nSo san pham: ${state.products.length}\nSo dong SKU: ${res.rows}\nSo anh luu trong ZIP: ${photoCount}\n\nFile XLSX duoc giu nguyen dinh dang mau Shopee da tai len.\nShopee chi nhan URL hinh anh cong khai trong XLSX, khong nhan duong dan file anh trong ZIP.\nNeu chua co URL, hay tai anh len Cloudinary hoac kho anh web cong khai, sau do xuat lai XLSX.\nThuong hieu shop: No Brand. Mau nang cao 100017: AL = 0 (No Brand); kiem tra khi nhap Shopee.\nCan nang: 0.5 kg, Dai: 15 cm, Rong: 20 cm, Cao: 5 cm.\nKho: Tuy chinh theo tung san pham, mac dinh 50 / moi to hop size-mau.\nVan chuyen (AD-AJ): ${Object.entries(state.shipping).map(([col,on])=>col+': '+on).join('; ')}.\nSize: S 82/64/88; M 86/68/92; L 90/72/96.\nMau sac: tu nhap tu do, 1 dong SKU / 1 to hop size-mau.\n`;
-    zip.file('HUONG_DAN.txt',guide);const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});download(blob,filename('harin_shopee_tron_goi','zip'));$('exportStatus').textContent=`Đã tạo ZIP: ${res.rows} dòng SKU, ${photoCount} ảnh gốc và bảng size.`;toast('Đã xuất gói ZIP thành công.');}
+    zip.file('HUONG_DAN.txt',guide);const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});download(blob,filename('harin_shopee_tron_goi','zip'));$('exportStatus').textContent=`Đã tạo ZIP: ${res.rows} dòng SKU, ${photoCount} ảnh gốc và bảng size.`;toast(isMobileDevice()?'ZIP đã tạo xong. Chạm nút tải bên dưới.':'Đã xuất gói ZIP thành công.');}
   }catch(e){console.error(e);toast('Lỗi tạo file: '+e.message,true);$('exportStatus').textContent='Không thể tạo file: '+e.message;}finally{buttons.forEach(b=>b.disabled=false);}}
 function addOne(){state.products.push(defaultProduct());state.selected=state.products.length-1;render();$('itemName').focus();}
 function cloneCurrent(){const p=cur();const copy={...p,name:p.name,sku:'',images:p.images.map(img=>({...img}))};state.products.splice(state.selected+1,0,copy);state.selected++;render();toast('Đã nhân bản sản phẩm.');}
@@ -352,7 +389,7 @@ function wireCategorySearch(){
 
 function init(){load();$('descriptionPreview').textContent=E.DESCRIPTION;
   $('categoryTotal').textContent=window.SHOPEE_CATEGORIES.length.toLocaleString('vi-VN');
-  for(const [id,key] of [['itemName','name'],['itemPrice','price'],['itemSku','sku'],['itemMaterial','material'],['itemOrigin','origin'],['chartUrl','chartUrl'],['chartGroup','chartGroup']])wireText(id,key);
+  for(const [id,key] of [['itemName','name'],['itemPrice','price'],['itemSku','sku'],['itemMaterial','material'],['itemOrigin','origin'],['chartUrl','chartUrl']])wireText(id,key);
   $('chartUrl').addEventListener('change',ev=>{cur().chartUrl=ev.target.value.trim().replace(/,+$/,'').trim();ev.target.value=cur().chartUrl;safeSave();renderPreview();});
   wireCategorySearch();
   $('hasSizes').onchange=ev=>{cur().hasSizes=ev.target.checked;$('sizeInputWrap').classList.toggle('hidden',!ev.target.checked);renderPreview();safeSave();};
@@ -370,7 +407,7 @@ function init(){load();$('descriptionPreview').textContent=E.DESCRIPTION;
   document.addEventListener('click',ev=>{if(!$('sizeDropdown').contains(ev.target))setDropdown(false);});
   document.addEventListener('keydown',ev=>{if(ev.key==='Escape')setDropdown(false);});
 
-  for(const id of ['chartSaved','chartImage'])$(id).onchange=ev=>{if(!ev.target.checked)return;cur().chartMode=ev.target.value;$('chartGroupBox').style.display=cur().chartMode==='image'?'none':'';$('chartUrlBox').style.display=cur().chartMode==='image'?'':'none';renderPreview();safeSave();};
+  for(const id of ['chartSaved','chartImage'])$(id).onchange=ev=>{if(!ev.target.checked)return;cur().chartMode=ev.target.value;$('chartGroupBox').style.display=cur().chartMode==='image'?'none':'';$('chartUrlBox').style.display=cur().chartMode==='image'?'':'none';updateChartAutoInfo();renderPreview();safeSave();};
   $('addProduct').onclick=addOne;$('bulkProducts').onclick=addBulk;$('cloneProduct').onclick=cloneCurrent;$('deleteProduct').onclick=deleteCurrent;
   $('imageDrop').onclick=()=>$('imageFile').click();$('imageDrop').onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();$('imageFile').click();}};
   $('imageDrop').ondragover=ev=>{ev.preventDefault();$('imageDrop').classList.add('dragover');};$('imageDrop').ondragleave=()=>$('imageDrop').classList.remove('dragover');$('imageDrop').ondrop=ev=>{ev.preventDefault();$('imageDrop').classList.remove('dragover');addPhotos(ev.dataTransfer.files);};
@@ -378,6 +415,8 @@ function init(){load();$('descriptionPreview').textContent=E.DESCRIPTION;
   $('imageFile').onchange=ev=>{const picked=Array.from(ev.target.files||[]);ev.target.value='';void addPhotos(picked);};
   $('uploadAll').onclick=uploadAll;$('excelBtn').onclick=$('exportBottom').onclick=()=>doExport(false);$('zipBtn').onclick=$('zipBottom').onclick=()=>doExport(true);
   $('chartPreview').onerror=()=>{$('chartPreview').src='assets/bang_quy_doi_size_harin.png';};
+  $('shareDownloadBtn').onclick=()=>{void shareReadyFile();};
+  window.addEventListener('pagehide',()=>{if(readyFile?.url)URL.revokeObjectURL(readyFile.url);});
   $('chartDownload').onclick=()=>download(chartBlob(),'bang_quy_doi_kich_co_harin_studios.png');render();
   if(location.protocol==='http:'||location.protocol==='https:'){fetch('/api/public-config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(cfg=>{if(!cfg)return;if(cfg.cloudName)state.cloudName=cfg.cloudName;if(cfg.cloudPreset)state.cloudPreset=cfg.cloudPreset;updateCloudStatus();safeSave();if(cloudReady())uploadAll({silent:true});}).catch(()=>{});}
 }

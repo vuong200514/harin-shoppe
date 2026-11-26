@@ -21,6 +21,39 @@
 Cảm ơn bạn đã lựa chọn 𝒉𝒂𝒓𝒊𝒏.𝒔𝒕𝒖𝒅𝒊𝒐𝒔. Hy vọng sản phẩm sẽ khiến bạn hài lòng. Nếu yêu thích, đừng quên dành cho shop một đánh giá 5⭐ để tiếp thêm động lực cho chúng mình nhé!`;
   const PREFIX = '𝙝𝙖𝙧𝙞𝙣.𝙨𝙩𝙪𝙙𝙞𝙤𝙨';
   const SIZE_IDS = { top: 1204838133, bottom: 1504827701 };
+  // Official 100017 template: chart IDs in the "Danh sách Bảng quy đổi kích cỡ" sheet.
+  // Resolve from the category at EXPORT TIME. Never trust a previously stored chartGroup/chartId:
+  // old web versions could persist "top" while the seller later selected skirts (100102).
+  function sizeChartForCategory(categoryId) {
+    const id=String(categoryId||'');
+    const c=(root.SHOPEE_CATEGORIES||[]).find(row=>String(row.id)===id);
+    if(!c || !String(c.name||'').startsWith('Thời Trang Nữ/'))return null;
+    const sections=c.name.split('/').slice(1).map(stripAccents);
+    const parent=sections[0]||'', leaf=sections[sections.length-1]||'';
+    let group=null;
+    // Known shirt/jacket groups use the saved "Áo" chart.
+    if(['ao','ao khoac','ao len','hoodie va ao ni'].includes(parent))group='top';
+    // Known pants/skirts/dresses groups use "Quần/Váy".
+    if(['quan','quan jeans','quan dui','vay','vay cuoi','dam'].includes(parent))group='bottom';
+    // Subgroups which unambiguously identify an apparel type.
+    if(parent==='do truyen thong'){
+      if(/quan|chan vay|dam/.test(leaf))group='bottom';
+      else if(leaf==='ao')group='top';
+    }
+    if(parent==='do bau'){
+      if(/quan|vay|dam/.test(leaf))group='bottom';
+      else if(/ao bau|ao nguc/.test(leaf))group='top';
+    }
+    if(parent==='do ngu'){
+      if(leaf==='vay ngu')group='bottom';
+      else if(/^ao /.test(leaf))group='top';
+    }
+    // No guessed chart for ambiguous categories such as fabric, accessories or bundles.
+    // Seller can switch to the Cloudinary chart image instead.
+    if(!group)return null;
+    return {group,id:SIZE_IDS[group],label:group==='top'?'Áo':'Quần/Váy',category:c.name};
+  }
+
   // Shopee 100017 data-validation rules for AD:AJ only allow "Bật" / "Tắt".
   const SHIPPING = { AD: 'Tắt', AE: 'Bật', AF: 'Bật', AG: 'Tắt', AH: 'Bật', AI: 'Bật', AJ: 'Bật' };
   const SHIPPING_LABELS = {AD:'Hỏa Tốc',AE:'Nhanh',AF:'Hàng Cồng Kềnh',AG:'Trong Ngày',AH:'Viettel Smartbox',AI:'Tủ nhận hàng SPX',AJ:'Điểm nhận hàng'};
@@ -130,7 +163,7 @@ Cảm ơn bạn đã lựa chọn 𝒉𝒂𝒓𝒊𝒏.𝒔𝒕𝒖𝒅𝒊𝒐�
         const sku=p.hasSizes && withColors ? `${baseSku}-${size.replace(/\s/g,'-')}-C${colorIdx}`
           : p.hasSizes ? `${baseSku}-${size.replace(/\s/g,'-')}`
           : withColors ? `${baseSku}-C${colorIdx}` : baseSku;
-        const chartId=p.chartId || (p.chartGroup==='bottom' ? SIZE_IDS.bottom : SIZE_IDS.top);
+        const chart= sizeChartForCategory(p.category);
         const chartMode = p.chartMode || 'saved';
         const data={
           A: numeric(p.category), B: fullTitle(p.name), C: DESCRIPTION,
@@ -140,7 +173,7 @@ Cảm ơn bạn đã lựa chọn 𝒉𝒂𝒓𝒊𝒏.𝒔𝒕𝒖𝒅𝒊𝒐�
           I: (p.hasSizes&&withColors) ? 'Màu sắc' : undefined,
           J: (p.hasSizes&&withColors) ? color : undefined,
           K: numeric(p.price), L: numeric(p.stock??50), M: sku,
-          N: chartMode==='saved' ? numeric(chartId) : undefined,
+          N: chartMode==='saved' && chart ? chart.id : undefined,
           O: chartMode==='image' ? (p.chartUrl||options.chartUrl||'') : undefined,
           Z: 0.5, AA: 15, AB: 20, AC: 5,
           ...shipping,
@@ -210,6 +243,7 @@ Cảm ơn bạn đã lựa chọn 𝒉𝒂𝒓𝒊𝒏.𝒔𝒕𝒖𝒅𝒊𝒐�
       if(colors.some(c=>c.length>20)) errors.push(`${tag}: mỗi tên màu tối đa 20 ký tự theo hướng dẫn phân loại Shopee.`);
       if (variationsFor(p).length>100) warnings.push(`${tag}: có ${variationsFor(p).length} tổ hợp size-màu; hãy kiểm tra giới hạn phân loại của Shopee cho ngành này.`);
       if (!Number.isInteger(Number(p.stock))||Number(p.stock)<0||Number(p.stock)>999999||p.stock==='')errors.push(`${tag}: tồn kho phải là số nguyên từ 0 đến 999.999.`);
+      if ((p.chartMode||'saved')==='saved' && cat && !sizeChartForCategory(p.category))errors.push(`${tag}: chưa xác định được bảng size đã lưu phù hợp ngành này. Chọn chế độ URL ảnh bảng size hoặc đổi ngành hàng.`);
       if (p.chartMode==='image' && !/^https:\/\//i.test(p.chartUrl||''))errors.push(`${tag}: chế độ ảnh bảng size cần URL công khai.`);
       const images=p.images||[];
       const urls=getImageUrls(p);
@@ -219,5 +253,5 @@ Cảm ơn bạn đã lựa chọn 𝒉𝒂𝒓𝒊𝒏.𝒔𝒕𝒖𝒅𝒊𝒐�
     }
     return {errors,warnings,missingUrls,localImages};
   }
-  root.HarinExport={DESCRIPTION,PREFIX,SIZE_IDS,SHIPPING,normalizeShipping,categoryWarning,normalizeSizes,normalizeColors,variationsFor,fullTitle,buildRows,exportWorkbook,validate};
+  root.HarinExport={DESCRIPTION,PREFIX,SIZE_IDS,sizeChartForCategory,SHIPPING,normalizeShipping,categoryWarning,normalizeSizes,normalizeColors,variationsFor,fullTitle,buildRows,exportWorkbook,validate};
 })(typeof window!=='undefined'?window:globalThis);
