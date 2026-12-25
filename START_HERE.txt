@@ -1,7 +1,10 @@
-HARIN STUDIOS V6 - CHI THOI TRANG NU / ADVANCED 100017
+HARIN STUDIOS V12 - KIEN TRUC DONG THEO MAU SHOPEE 2026-12-25
 
-1. Sao chep toan bo file vao thu muc Git hien tai, giu nguyen .git
-2. Chay: git add . && git commit -m "Harin V6 women only" && git push origin main
-3. Render tu deploy, Ctrl+Shift+R de lam moi.
-4. Ngay khi chon anh o muc 02, web se tu upload Cloudinary va lay URL.
-5. Chi 76 nganh con Thoi Trang Nu; khong co Basic.
+1. Mac dinh xuat Mau nang cao Thoi Trang Nu 100017 (115 cot A-DK, No Brand AL = 0, Xuat xu AO, Chat lieu AQ).
+2. Co the chuyen sang Mau co ban Basic (38 cot A-AL, 1.813 nganh hang) hoac nap file .xlsx Shopee moi truc tiep o muc 05.
+3. Ngay khi chon anh o muc 02, web tu upload Cloudinary va lay URL.
+4. De dong bo mau Shopee moi trong tuong lai:
+   node scripts/sync-templates.mjs --advanced <100017.xlsx> --basic <basic.xlsx>
+5. Day len GitHub de Render tu deploy:
+   git add . ; git commit -m "Harin V12 dynamic schema architecture" ; git push origin main
+6. Sau khi Render deploy xong, bam Ctrl+Shift+R de xoa cache trinh duyet.
